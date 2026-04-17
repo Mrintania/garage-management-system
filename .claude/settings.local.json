@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm create *)",
+      "Bash(mv gms-app/.gitignore .)",
+      "Bash(mv gms-app/next.config.ts .)",
+      "Bash(mv gms-app/package.json .)",
+      "Bash(mv gms-app/pnpm-lock.yaml .)",
+      "Bash(mv gms-app/postcss.config.mjs .)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm approve-builds *)",
+      "Bash(echo '{\"onlyBuiltDependencies\":[\"@prisma/client\",\"@prisma/engines\",\"esbuild\",\"prisma\"]}')",
+      "Bash(cat)",
+      "Bash(node -e ' *)",
+      "Bash(mkdir -p \"/Users/pornsupat/Documents/Dev/Garage Management System - GMS/src/app/api/auth/[...nextauth]\")",
+      "Bash(mkdir -p \"/Users/pornsupat/Documents/Dev/Garage Management System - GMS/src/app/api/trpc/[trpc]\")",
+      "Bash(pnpm db:generate)",
+      "Bash(pnpm type-check *)",
+      "Bash(pnpm lint *)",
+      "Bash(docker compose *)",
+      "Bash(pnpm db:migrate)",
+      "Bash(DATABASE_URL=\"postgresql://gms:gms_dev_password@localhost:5432/gms\" npx prisma migrate dev --name initial_schema)",
+      "Bash(docker exec *)",
+      "Bash(pkill -f \"prisma migrate\")",
+      "Bash(pnpm db:seed)",
+      "Bash(pnpm dlx *)"
+    ]
+  }
+}

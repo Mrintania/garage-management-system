@@ -1,0 +1,386 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum UserRole {
+  ADMIN
+  MECHANIC
+  SUPERVISOR
+}
+
+enum InsuranceClass {
+  CLASS_1
+  CLASS_2P
+  CLASS_2
+  CLASS_3P
+  CLASS_3
+}
+
+enum VehicleType {
+  SEDAN_SMALL
+  SEDAN_MEDIUM
+  SEDAN_LARGE
+  PICKUP
+  SUV
+  VAN
+  TRUCK
+  MOTORCYCLE
+  OTHER
+}
+
+enum PaymentType {
+  CASH
+  INSURANCE_OWN
+  INSURANCE_THIRD
+  THIRD_PARTY
+}
+
+enum RepairType {
+  PAINT
+  ENGINE
+  SUSPENSION
+  INTERIOR
+  AC
+  DRIVE_SHAFT
+}
+
+enum PurchaseChannel {
+  SHOPEE
+  LAZADA
+  PARTS_SHOP
+  OTHER
+}
+
+enum LaborType {
+  LUMP_SUM
+  PER_PIECE
+}
+
+enum ClaimStatus {
+  OPENED
+  PURCHASING
+  PARTS_ARRIVED
+  IN_REPAIR
+  COMPLETED
+  SUPERVISOR_REVIEWED
+  CUSTOMER_REVIEWED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIAL
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  INSURANCE_PAYMENT
+  OTHER
+}
+
+// ─────────────────────────────────────────────
+// USERS
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  phone        String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  claimsCreated      Claim[]              @relation("ClaimCreator")
+  claimsAssigned     Claim[]              @relation("AssignedMechanic")
+  trackingUpdates    TrackingHistory[]   @relation("TrackingUpdater")
+  supervisorEvals    SupervisorEvaluation[]
+  paymentsRecorded   Payment[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────
+// REFERENCE TABLES
+// ─────────────────────────────────────────────
+
+model CarBrand {
+  id       Int       @id @default(autoincrement())
+  nameEn   String    @unique
+  nameTh   String
+  logoUrl  String?
+  isActive Boolean   @default(true)
+  models   CarModel[]
+  claims   Claim[]
+
+  @@map("car_brands")
+}
+
+model CarModel {
+  id       Int      @id @default(autoincrement())
+  brandId  Int
+  nameEn   String
+  nameTh   String?
+  isActive Boolean  @default(true)
+  brand    CarBrand @relation(fields: [brandId], references: [id])
+  claims   Claim[]
+
+  @@unique([brandId, nameEn])
+  @@map("car_models")
+}
+
+model InsuranceCompany {
+  id        Int     @id @default(autoincrement())
+  nameEn    String
+  nameTh    String
+  shortCode String  @unique
+  logoUrl   String?
+  isActive  Boolean @default(true)
+  claims    Claim[]
+
+  @@map("insurance_companies")
+}
+
+// ─────────────────────────────────────────────
+// MODULE 1: CLAIM FORM
+// ─────────────────────────────────────────────
+
+model Claim {
+  id             String         @id @default(cuid())
+  claimNumber    String         @unique
+  openDate       DateTime
+  licensePlate   String
+  vehicleType    VehicleType
+  insuranceClass InsuranceClass?
+  paymentType    PaymentType
+
+  brandId             Int?
+  brand               CarBrand?         @relation(fields: [brandId], references: [id])
+  modelId             Int?
+  carModel            CarModel?         @relation(fields: [modelId], references: [id])
+  customBrand         String?
+  customModel         String?
+
+  insuranceCompanyId  Int?
+  insuranceCompany    InsuranceCompany? @relation(fields: [insuranceCompanyId], references: [id])
+
+  customerName        String?
+  customerPhone       String?
+
+  createdById         String
+  createdBy           User      @relation("ClaimCreator", fields: [createdById], references: [id])
+  assignedMechanicId  String?
+  assignedMechanic    User?     @relation("AssignedMechanic", fields: [assignedMechanicId], references: [id])
+
+  status    ClaimStatus @default(OPENED)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  partsPurchase        PartsPurchase?
+  repairTracking       RepairTracking?
+  supervisorEvaluation SupervisorEvaluation?
+  customerEvaluation   CustomerEvaluation?
+  customerToken        CustomerToken?
+  invoice              Invoice?
+
+  @@map("claims")
+}
+
+// ─────────────────────────────────────────────
+// MODULE 2: PARTS PURCHASE
+// ─────────────────────────────────────────────
+
+model PartsPurchase {
+  id          String       @id @default(cuid())
+  claimId     String       @unique
+  claim       Claim        @relation(fields: [claimId], references: [id])
+  repairTypes RepairType[]
+  laborType   LaborType
+  laborCost   Decimal      @db.Decimal(10, 2)
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  partsItems PartsItem[]
+  otherItems OtherItem[]
+
+  @@map("parts_purchases")
+}
+
+model PartsItem {
+  id              String        @id @default(cuid())
+  partsPurchaseId String
+  partsPurchase   PartsPurchase @relation(fields: [partsPurchaseId], references: [id], onDelete: Cascade)
+  sequence        Int
+  partName        String
+  quantity        Int
+  pricePerUnit    Decimal       @db.Decimal(10, 2)
+  totalPrice      Decimal       @db.Decimal(10, 2)
+  purchaseChannel PurchaseChannel
+  channelNote     String?
+  hasArrived      Boolean       @default(false)
+  arrivedAt       DateTime?
+
+  @@map("parts_items")
+}
+
+model OtherItem {
+  id              String        @id @default(cuid())
+  partsPurchaseId String
+  partsPurchase   PartsPurchase @relation(fields: [partsPurchaseId], references: [id], onDelete: Cascade)
+  itemName        String
+  price           Decimal       @db.Decimal(10, 2)
+
+  @@map("other_items")
+}
+
+// ─────────────────────────────────────────────
+// MODULE 3: REPAIR TRACKING
+// ─────────────────────────────────────────────
+
+model RepairTracking {
+  id            String      @id @default(cuid())
+  claimId       String      @unique
+  claim         Claim       @relation(fields: [claimId], references: [id])
+  currentStatus ClaimStatus @default(OPENED)
+  startedAt     DateTime    @default(now())
+  completedAt   DateTime?
+
+  history TrackingHistory[]
+
+  @@map("repair_trackings")
+}
+
+model TrackingHistory {
+  id               String         @id @default(cuid())
+  repairTrackingId String
+  repairTracking   RepairTracking @relation(fields: [repairTrackingId], references: [id])
+  fromStatus       ClaimStatus?
+  toStatus         ClaimStatus
+  note             String?
+  updatedById      String?
+  updatedBy        User?          @relation("TrackingUpdater", fields: [updatedById], references: [id])
+  updatedAt        DateTime       @default(now())
+
+  @@map("tracking_history")
+}
+
+// ─────────────────────────────────────────────
+// MODULE 4: EVALUATION
+// ─────────────────────────────────────────────
+
+model SupervisorEvaluation {
+  id           String   @id @default(cuid())
+  claimId      String   @unique
+  claim        Claim    @relation(fields: [claimId], references: [id])
+  supervisorId String
+  supervisor   User     @relation(fields: [supervisorId], references: [id])
+
+  paintQuality         Int
+  paintQualityNote     String?
+  panelAlignment       Int
+  panelAlignmentNote   String?
+  colorMatching        Int
+  colorMatchingNote    String?
+  cleanliness          Int
+  cleanlinessNote      String?
+  partInstallation     Int
+  partInstallationNote String?
+  overallWorkmanship   Int
+  overallNote          String?
+
+  createdAt DateTime @default(now())
+
+  @@map("supervisor_evaluations")
+}
+
+model CustomerEvaluation {
+  id      String @id @default(cuid())
+  claimId String @unique
+  claim   Claim  @relation(fields: [claimId], references: [id])
+
+  repairDuration     Int
+  repairDurationNote String?
+  repairQuality      Int
+  repairQualityNote  String?
+  priceFairness      Int
+  priceFairnessNote  String?
+  onTimeDelivery     Int
+  onTimeDeliveryNote String?
+  otherFeedback      String?
+
+  submittedAt DateTime @default(now())
+
+  @@map("customer_evaluations")
+}
+
+model CustomerToken {
+  id        String    @id @default(cuid())
+  claimId   String    @unique
+  claim     Claim     @relation(fields: [claimId], references: [id])
+  token     String    @unique @default(cuid())
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("customer_tokens")
+}
+
+// ─────────────────────────────────────────────
+// MODULE 5: FINANCE
+// ─────────────────────────────────────────────
+
+model Invoice {
+  id            String        @id @default(cuid())
+  claimId       String        @unique
+  claim         Claim         @relation(fields: [claimId], references: [id])
+  invoiceNumber String        @unique
+  issuedAt      DateTime?
+  dueDate       DateTime?
+  partsTotal    Decimal       @db.Decimal(10, 2) @default(0)
+  laborCost     Decimal       @db.Decimal(10, 2) @default(0)
+  otherTotal    Decimal       @db.Decimal(10, 2) @default(0)
+  discountAmount Decimal      @db.Decimal(10, 2) @default(0)
+  vatRate       Decimal       @db.Decimal(5, 2)  @default(0)
+  vatAmount     Decimal       @db.Decimal(10, 2) @default(0)
+  grandTotal    Decimal       @db.Decimal(10, 2) @default(0)
+  status        InvoiceStatus @default(DRAFT)
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payments Payment[]
+
+  @@map("invoices")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  invoiceId       String
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id])
+  amount          Decimal       @db.Decimal(10, 2)
+  paymentMethod   PaymentMethod
+  paidAt          DateTime
+  referenceNumber String?
+  note            String?
+  recordedById    String
+  recordedBy      User          @relation(fields: [recordedById], references: [id])
+  createdAt       DateTime      @default(now())
+
+  @@map("payments")
+}

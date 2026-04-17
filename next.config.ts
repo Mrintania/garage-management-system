@@ -1,7 +1,15 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
-  /* config options here */
-};
+  output: "standalone",
+  experimental: {
+    // Enable server actions
+    serverActions: {
+      allowedOrigins: ["localhost:3000"],
+    },
+  },
+  // External packages that should not be bundled
+  serverExternalPackages: ["@prisma/client", "prisma"],
+}
 
-export default nextConfig;
+export default nextConfig
