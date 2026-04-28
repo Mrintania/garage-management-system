@@ -70,10 +70,11 @@ Garage Management System (GMS) ออกแบบมาเพื่อรอง�
 - Backend: tRPC 11, Next.js App Router
 - Authentication: NextAuth v5 with Credentials Provider
 - Database ORM: Prisma
-- Database: PostgreSQL
+- Database: PostgreSQL (Neon serverless ใน production)
 - Charts/Reports: Recharts
 - Validation: Zod + React Hook Form
 - Testing: Vitest
+- Hosting: Vercel
 
 ## โครงสร้างโมดูล
 
@@ -104,6 +105,37 @@ src/server/trpc/routers
 - `ADMIN`: เข้าถึงทุกเมนู รวมถึงการเงิน รายงาน และจัดการผู้ใช้งาน
 - `SUPERVISOR`: เข้าถึง dashboard, claims, finance, reports
 - `MECHANIC`: เข้าถึง dashboard และ claims ตาม workflow งานซ่อม
+
+## การ Deploy บน Vercel + Neon
+
+โปรเจคนี้ configured สำหรับ deploy บน Vercel โดยใช้ [Neon](https://neon.tech) เป็น PostgreSQL serverless database
+
+### 1. สร้าง Neon Project
+
+ไปที่ [neon.tech](https://neon.tech) → สร้าง project ใหม่ → Copy **Pooled connection string** และ **Direct connection string**
+
+### 2. ตั้งค่า Environment Variables ใน Vercel
+
+| Key | Value |
+|-----|-------|
+| `DATABASE_URL` | Pooled URL จาก Neon (มี `-pooler` ใน hostname) |
+| `DIRECT_URL` | Direct URL จาก Neon (ไม่มี `-pooler`) |
+| `AUTH_SECRET` | รัน `openssl rand -base64 32` |
+| `NEXTAUTH_URL` | `https://your-project.vercel.app` |
+
+### 3. Deploy
+
+Vercel จะรัน `pnpm prisma generate && pnpm build` อัตโนมัติตาม `vercel.json`
+
+### 4. Run Migration
+
+```bash
+# ตั้งค่า .env ให้ชี้ไป Neon ก่อน แล้วรัน
+pnpm db:migrate:prod
+pnpm db:seed
+```
+
+---
 
 ## การติดตั้งสำหรับ Local Development
 

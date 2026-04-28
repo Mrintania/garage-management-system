@@ -7,6 +7,7 @@ import { evaluationRouter } from "./routers/evaluation.router"
 import { financeRouter } from "./routers/finance.router"
 import { reportsRouter } from "./routers/reports.router"
 import { userRouter } from "./routers/user.router"
+import { ledgerRouter } from "./routers/ledger.router"
 
 export const appRouter = createTRPCRouter({
   reference: referenceRouter,
@@ -15,6 +16,7 @@ export const appRouter = createTRPCRouter({
   tracking: trackingRouter,
   evaluation: evaluationRouter,
   finance: financeRouter,
+  ledger: ledgerRouter,
   reports: reportsRouter,
   user: userRouter,
 })
