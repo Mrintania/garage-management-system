@@ -43,7 +43,10 @@
       "Bash(npx tsc *)",
       "Bash(xargs kill *)",
       "Bash(git checkout *)",
-      "Bash(pnpm add *)"
+      "Bash(pnpm add *)",
+      "Bash(git add *)",
+      "Bash(git commit -m 'fix: remove old middleware.ts file *)",
+      "Bash(git commit *)"
     ]
   }
 }
