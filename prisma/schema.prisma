@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ─────────────────────────────────────────────
@@ -91,6 +92,11 @@ enum PaymentMethod {
   OTHER
 }
 
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
 // ─────────────────────────────────────────────
 // USERS
 // ─────────────────────────────────────────────
@@ -111,6 +117,7 @@ model User {
   trackingUpdates    TrackingHistory[]   @relation("TrackingUpdater")
   supervisorEvals    SupervisorEvaluation[]
   paymentsRecorded   Payment[]
+  ledgerEntries      LedgerEntry[]
 
   @@map("users")
 }
@@ -383,4 +390,19 @@ model Payment {
   createdAt       DateTime      @default(now())
 
   @@map("payments")
+}
+
+model LedgerEntry {
+  id           String          @id @default(cuid())
+  type         TransactionType
+  category     String
+  amount       Decimal         @db.Decimal(10, 2)
+  description  String?
+  date         DateTime        @db.Date
+  recordedById String
+  recordedBy   User            @relation(fields: [recordedById], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@map("ledger_entries")
 }
